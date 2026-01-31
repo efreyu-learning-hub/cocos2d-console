@@ -86,13 +86,13 @@ class CCPluginJSCompile(cocos.CCPlugin):
 
     def get_relative_path(self, jsfile):
         try:
-            # print "current src dir: "+self._current_src_dir)
+            # print("current src dir: "+self._current_src_dir)
             pos = jsfile.index(self._current_src_dir)
             if pos != 0:
                 raise cocos.CCPluginError(MultiLanguage.get_string('LUACOMPILE_ERROR_SRCDIR_NAME_NOT_FOUND'),
                                           cocos.CCPluginError.ERROR_WRONG_ARGS)
-            # print "origin js path: "+ jsfile
-            # print "relative path: "+jsfile[len(self._current_src_dir)+1:]
+            # print("origin js path: "+ jsfile)
+            # print("relative path: "+jsfile[len(self._current_src_dir)+1:])
             return jsfile[len(self._current_src_dir)+1:]
         except ValueError:
             raise cocos.CCPluginError(MultiLanguage.get_string('LUACOMPILE_ERROR_SRCDIR_NAME_NOT_FOUND'),
@@ -109,7 +109,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
 
         dst_rootpath = os.path.split(jsc_filepath)[0]
         try:
-            # print "creating dir (%s)" % (dst_rootpath)
+            # print("creating dir (%s)" % (dst_rootpath))
             os.makedirs(dst_rootpath)
         except OSError:
             if os.path.exists(dst_rootpath) == False:
@@ -117,7 +117,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
                 raise cocos.CCPluginError(MultiLanguage.get_string('LUACOMPILE_ERROR_MKDIR_FAILED_FMT', dst_rootpath),
                                           cocos.CCPluginError.ERROR_PATH_NOT_FOUND)
 
-        # print "return jsc path: "+jsc_filepath
+        # print("return jsc path: "+jsc_filepath)
         return jsc_filepath
 
     def compile_js(self, jsfile, output_file):
@@ -135,7 +135,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
         """
         jsfiles = ""
         for src_dir in self._src_dir_arr:
-            # print "\n----------src:"+src_dir
+            # print("\n----------src:"+src_dir)
             jsfiles = jsfiles + " --js ".join(self._js_files[src_dir]) + " "
 
         compiler_jar_path = os.path.join(self._workingdir, "bin", "compiler.jar")
@@ -163,7 +163,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
 
         for el in l:
             if jsfile.rfind(el) != -1:
-                # print "index:"+str(index+1)+", el:"+el
+                # print("index:"+str(index+1)+", el:"+el
                 return index+1
             index = index + 1
         return -1
@@ -198,7 +198,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
         if self._config == None:
             return
 
-        # print "before:"+str(self._js_files)
+        # print("before:"+str(self._js_files)
 
         for src_dir in self._js_files:
             # Remove file in exclude list
@@ -206,7 +206,7 @@ class CCPluginJSCompile(cocos.CCPlugin):
             for jsfile in self._js_files[src_dir]:
                 for exclude_file in self._skip:
                     if jsfile.rfind(exclude_file) != -1:
-                        # print "remove:" + jsfile
+                        # print("remove:" + jsfile
                         need_remove_arr.append(jsfile)
 
             for need_remove in need_remove_arr:
@@ -215,8 +215,8 @@ class CCPluginJSCompile(cocos.CCPlugin):
             self._js_files[src_dir].sort(cmp=self.js_filename_pre_order_compare)
             self._js_files[src_dir].sort(cmp=self.js_filename_post_order_compare)
 
-        # print '-------------------'
-        # print "after:" + str(self._js_files)
+        # print('-------------------'
+        # print("after:" + str(self._js_files)
 
     def handle_all_js_files(self):
         """

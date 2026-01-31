@@ -28,15 +28,15 @@
 --
 -- The following dump features are available (* marks the default):
 --
---  * t  Print a line for each started, ended or aborted trace (see also -jv).
+--  * t  print a line for each started, ended or aborted trace (see also -jv).
 --  * b  Dump the traced bytecode.
 --  * i  Dump the IR (intermediate representation).
 --    r  Augment the IR with register/stack slots.
 --    s  Dump the snapshot map.
 --  * m  Dump the generated machine code.
---    x  Print each taken trace exit.
---    X  Print each taken trace exit and the contents of all registers.
---    a  Print the IR of aborted traces, too.
+--    x  print each taken trace exit.
+--    X  print each taken trace exit and the contents of all registers.
+--    a  print the IR of aborted traces, too.
 --
 -- The output format can be set with the following characters:
 --

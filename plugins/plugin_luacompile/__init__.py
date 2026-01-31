@@ -167,7 +167,7 @@ class CCPluginLuaCompile(cocos.CCPlugin):
 
         dst_rootpath = os.path.split(luac_filepath)[0]
         try:
-            # print "creating dir (%s)" % (dst_rootpath)
+            # print("creating dir (%s)" % (dst_rootpath)
             os.makedirs(dst_rootpath)
         except OSError:
             if os.path.exists(dst_rootpath) == False:
@@ -176,7 +176,7 @@ class CCPluginLuaCompile(cocos.CCPlugin):
                                                                    dst_rootpath),
                                           cocos.CCPluginError.ERROR_PATH_NOT_FOUND)
 
-        # print "return luac path: "+luac_filepath
+        # print("return luac path: "+luac_filepath
         return luac_filepath
 
     def get_luajit_path(self):

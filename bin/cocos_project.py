@@ -61,7 +61,7 @@ class Project(object):
             raise cocos.CCPluginError(MultiLanguage.get_string('PROJECT_CFG_PARSE_FAILED_FMT',
                                       Project.CONFIG), cocos.CCPluginError.ERROR_PARSE_FILE)
 
-        if not project_info.has_key(Project.KEY_PROJ_TYPE):
+        if Project.KEY_PROJ_TYPE not in project_info:
             raise cocos.CCPluginError(MultiLanguage.get_string('PROJECT_CFG_GET_VALUE_FAILED_FMT',
                                       (Project.KEY_PROJ_TYPE, Project.CONFIG)),
                                       cocos.CCPluginError.ERROR_WRONG_CONFIG)
@@ -86,7 +86,7 @@ class Project(object):
 
         # if has custom step script, record it
         self._custom_step = None
-        if (project_info.has_key(Project.KEY_CUSTOM_STEP_SCRIPT)):
+        if Project.KEY_CUSTOM_STEP_SCRIPT in project_info:
             script_path = project_info[Project.KEY_CUSTOM_STEP_SCRIPT]
             if not os.path.isabs(script_path):
                 script_path = os.path.join(self._project_dir, script_path)
@@ -288,7 +288,7 @@ class Platforms(object):
                 continue
 
             cfg_key = "%s_cfg" % p
-            if proj_info.has_key(cfg_key):
+            if cfg_key in proj_info:
                 cfg_obj = cfg_class(root_path, self._project._is_script_project(), proj_info[cfg_key])
             else:
                 cfg_obj = cfg_class(root_path, self._project._is_script_project())

@@ -16,17 +16,18 @@ import sys
 import json
 import locale
 
+
 def get_current_path():
-    if getattr(sys, 'frozen', None):
+    if getattr(sys, "frozen", None):
         ret = os.path.realpath(os.path.dirname(sys.executable))
     else:
         ret = os.path.realpath(os.path.dirname(__file__))
-
     return ret
 
+
 class MultiLanguage(object):
-    CONFIG_FILE_NAME = 'strings.json'
-    DEFAULT_LANGUAGE = 'en'
+    CONFIG_FILE_NAME = "strings.json"
+    DEFAULT_LANGUAGE = "en"
     instance = None
 
     @classmethod
@@ -35,39 +36,29 @@ class MultiLanguage(object):
         ret = []
         if info is not None:
             for key in info.keys():
-                if isinstance(key, unicode):
-                    ret.append(key.encode('utf-8'))
-
+                if isinstance(key, str):
+                    ret.append(key)
+                else:
+                    ret.append(str(key))
         return ret
 
     @classmethod
     def get_instance(cls):
         if cls.instance is None:
             cls.instance = MultiLanguage()
-
         return cls.instance
 
     @classmethod
     def get_string(cls, key, fmt_value=None):
         fmt = cls.get_instance().get_current_string(key)
+
         if fmt_value is None:
-            ret = fmt
+            return fmt
+
+        if isinstance(fmt_value, tuple):
+            return fmt % tuple(fmt_value)
         else:
-            if isinstance(fmt_value, tuple):
-                dst_values = []
-                for value in fmt_value:
-                    if isinstance(value, unicode):
-                        dst_values.append(value.encode(cls.get_instance().get_encoding()))
-                    else:
-                        dst_values.append(value)
-                ret = fmt % tuple(dst_values)
-            elif isinstance(fmt_value, unicode):
-                ret = fmt % fmt_value.encode(cls.get_instance().get_encoding())
-            else:
-                ret = fmt % fmt_value
-
-        return ret
-
+            return fmt % fmt_value
 
     @classmethod
     def set_language(cls, lang):
@@ -78,13 +69,12 @@ class MultiLanguage(object):
 
         try:
             sys_lang, self.encoding = locale.getdefaultlocale()
-        except:
+        except Exception:
             sys_lang = None
             self.encoding = None
-            pass
 
-        if self.encoding is None:
-            self.encoding = 'utf-8'
+        if not self.encoding:
+            self.encoding = "utf-8"
 
         if sys_lang is None:
             cur_lang_key = MultiLanguage.DEFAULT_LANGUAGE
@@ -93,16 +83,15 @@ class MultiLanguage(object):
 
         # get the strings info
         if os.path.isfile(cfg_file_path):
-            f = open(cfg_file_path)
-            self.cfg_info = json.load(f, encoding='utf-8')
-            f.close()
+            with open(cfg_file_path, "r", encoding="utf-8") as f:
+                self.cfg_info = json.load(f)
 
-            if self.cfg_info.has_key(cur_lang_key):
+            if cur_lang_key in self.cfg_info:
                 self.cur_lang_strings = self.cfg_info[cur_lang_key]
             else:
                 self.cur_lang_strings = None
 
-            if self.cfg_info.has_key(MultiLanguage.DEFAULT_LANGUAGE):
+            if MultiLanguage.DEFAULT_LANGUAGE in self.cfg_info:
                 self.default_lang_strings = self.cfg_info[MultiLanguage.DEFAULT_LANGUAGE]
             else:
                 self.default_lang_strings = None
@@ -112,36 +101,30 @@ class MultiLanguage(object):
             self.default_lang_strings = None
 
     def get_lang_key(self, sys_lang):
-        sys_lang_info = sys_lang.split('_')
-        lang = sys_lang_info[0]
-        lang = lang.lower()
+        sys_lang_info = sys_lang.split("_")
+        lang = sys_lang_info[0].lower()
+
         region = None
         if len(sys_lang_info) > 1:
-            region = sys_lang_info[1]
-            region = region.lower()
+            region = sys_lang_info[1].lower()
 
-        if lang == 'zh':
-            if (region is None) or (region == 'cn'):
-                ret = lang
+        if lang == "zh":
+            if (region is None) or (region == "cn"):
+                return lang
             else:
-                ret = 'zh_tw'
-        else:
-            ret = lang
-
-        return ret
+                return "zh_tw"
+        return lang
 
     def has_key(self, key, strings_info):
-        ret = False
-        if strings_info is not None and strings_info.has_key(key):
-            ret = True
-
-        return ret
+        return strings_info is not None and key in strings_info
 
     def set_current_language(self, lang):
-        if (self.cfg_info is not None) and (self.cfg_info.has_key(lang)):
+        if self.cfg_info is not None and lang in self.cfg_info:
             self.cur_lang_strings = self.cfg_info[lang]
         else:
-            cocos.Logging.warning(MultiLanguage.get_string('COCOS_WARNING_LANG_NOT_SUPPORT_FMT', lang))
+            cocos.Logging.warning(
+                MultiLanguage.get_string("COCOS_WARNING_LANG_NOT_SUPPORT_FMT", lang)
+            )
 
     def get_encoding(self):
         return self.encoding
@@ -152,9 +135,10 @@ class MultiLanguage(object):
         elif self.has_key(key, self.default_lang_strings):
             ret = self.default_lang_strings[key]
         else:
-            ret= key
+            ret = key
 
-        if isinstance(ret, unicode):
-            ret = ret.encode(self.encoding)
+        if not isinstance(ret, str):
+            ret = str(ret)
 
         return ret
+

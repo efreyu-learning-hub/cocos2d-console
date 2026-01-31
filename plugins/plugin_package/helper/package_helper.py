@@ -112,7 +112,7 @@ class PackageHelper:
     @classmethod
     def search_keyword(cls, keyword):
         url = cls.QUERY_KEYWORD_URL % keyword
-        # print "[PACKAGE] query url: %s" % url
+        # print("[PACKAGE] query url: %s" % url)
         response = urllib2.urlopen(url)
         html = response.read()
         packages_data = json.loads(html)
@@ -129,12 +129,12 @@ class PackageHelper:
     @classmethod
     def query_package_data(cls, name, version = 'all'):
         url = cls.QUERY_PACKAGE_URL % name + '&version=' + version
-        # print "[PACKAGE] query url: %s" % url
+        # print("[PACKAGE] query url: %s" % url)
         response = urllib2.urlopen(url)
         html = response.read()
         package_data = json.loads(html)
         # d1 = json.dumps(package_data,indent=4)
-        # print d1
+        # print(d1)
         if package_data is None or len(package_data) == 0 or ("err" in package_data and "code" in package_data and package_data["code"] == "1002"):
             return None
 
@@ -149,7 +149,7 @@ class PackageHelper:
     def download_package_zip(cls, package_data, force):
         download_url = cls.REPO_URL + cls.REPO_PACKAGES_DIR + "/" + package_data["filename"]
         workdir = cls.get_package_path(package_data)
-        print MultiLanguage.get_string('PACKAGE_WORKDIR_FMT', workdir)
+        print(MultiLanguage.get_string('PACKAGE_WORKDIR_FMT', workdir))
         downloader = ZipDownloader(download_url, workdir, package_data, force)
         downloader.run()
 

@@ -17,6 +17,9 @@ __docformat__ = 'restructuredtext'
 # python
 import sys
 import os
+BIN_DIR = os.path.dirname(os.path.abspath(__file__))
+if BIN_DIR not in sys.path:
+    sys.path.insert(0, BIN_DIR)
 import subprocess
 from contextlib import contextmanager
 import cocos_project
@@ -34,11 +37,27 @@ from MultiLanguage import MultiLanguage
 
 COCOS2D_CONSOLE_VERSION = '2.3'
 
+# ---------------- DEPENDENCY BOOTSTRAP ----------------
+import subprocess
+import sys
+import os
+def ensure_package(pkg):
+    try:
+        __import__(pkg)
+    except ImportError:
+        print(f"[BOOT] Installing dependency: {pkg}, sys.executable={sys.executable}")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", pkg])
+        print(f"[BOOT] Installed: {pkg}")
+        print("[BOOT] Restarting script...")
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+# ---------------- DEPENDENCY BOOTSTRAP END ----------------
+
 
 class Cocos2dIniParser:
     def __init__(self):
-        import ConfigParser
-        self._cp = ConfigParser.ConfigParser(allow_no_value=True)
+        import configparser
+        self._cp = configparser.ConfigParser(allow_no_value=True)
         self._cp.optionxform = str
 
         # read global config file
@@ -278,7 +297,7 @@ class DataStatistic(object):
                 cur_info = None
 
         ret = default_value
-        if cur_info is not None:
+        if cur_info != None:
             if key in cur_info:
                 ret = cur_info[key]
 
@@ -343,7 +362,7 @@ class DataStatistic(object):
 
         if skip_agree_value is None:
             # show the agreement
-            input_value = raw_input(MultiLanguage.get_string('COCOS_AGREEMENT'))
+            input_value = input(MultiLanguage.get_string('COCOS_AGREEMENT'))
             agreed = (input_value.lower() != 'n' and input_value.lower() != 'no')
         else:
             # --agreement is used to skip the input
@@ -370,12 +389,12 @@ class DataStatistic(object):
             except:
                 pass
 
-            if m is not None:
+            if m != None:
                 stat_cls = getattr(m, "Statistic")
                 cls.stat_obj = stat_cls(STAT_VERSION)
 
             # cocos_stat is found
-            if cls.stat_obj is not None:
+            if cls.stat_obj != None:
                 # check config in cocos2d.ini
                 parser = Cocos2dIniParser()
                 cur_enabled = parser.is_statistic_enabled()
@@ -394,7 +413,7 @@ class DataStatistic(object):
                     cls.change_last_state(cur_enabled)
 
             # try to send the cached events
-            if cls.stat_obj is not None:
+            if cls.stat_obj != None:
                 cls.stat_obj.send_cached_events()
 
             cls.inited = True
@@ -444,7 +463,7 @@ class CCPlugin(object):
         parser = Cocos2dIniParser()
         cocos2dx_path = parser.get_cocos2dx_path()
 
-        if cocos2dx_path is not None:
+        if cocos2dx_path != None:
             return cocos2dx_path
 
         #
@@ -460,16 +479,16 @@ class CCPlugin(object):
         if os.path.isdir(cocos2dx_path):
             return cocos2dx_path
 
-        if cls.get_cocos2d_mode() is not "distro":
-            # In 'distro' mode this is not a warning since
-            # the source code is not expected to be installed
+        if cls.get_cocos2d_mode() != "distro":
+            # In 'distro' mode this != a warning since
+            # the source code != expected to be installed
             Logging.warning(MultiLanguage.get_string('COCOS_WARNING_ENGINE_NOT_FOUND'))
         return None
 
     @classmethod
     def get_console_path(cls):
         """returns the path where cocos console is installed"""
-        run_path = unicode(get_current_path(), "utf-8")
+        run_path = get_current_path()
         return run_path
 
     @classmethod
@@ -484,7 +503,7 @@ class CCPlugin(object):
         #
         # 1: Check for config.ini
         #
-        if templates_path is not None:
+        if templates_path != None:
             paths.append(templates_path)
 
         #
@@ -492,12 +511,12 @@ class CCPlugin(object):
         #
         path = cls.get_cocos2d_path()
 
-        if path is not None:
+        if path != None:
             # Try one: cocos2d-x/templates (assuming it is using cocos2d-x's setup.py)
             # Try two: cocos2d-x/../../templates
             possible_paths = [['templates'], ['..', '..', 'templates']]
             for p in possible_paths:
-                p = string.join(p, os.sep)
+                p = os.sep.join(p)
                 template_path = os.path.abspath(os.path.join(path, p))
                 try:
                     if os.path.isdir(template_path):
@@ -633,7 +652,7 @@ class CCPlugin(object):
                 raise CCPluginError(MultiLanguage.get_string('COCOS_ERROR_UNKNOWN_PLATFORM_FMT', args.platform),
                                     CCPluginError.ERROR_WRONG_ARGS)
 
-        if args.listplatforms and self._project is not None:
+        if args.listplatforms and self._project != None:
             platforms = cocos_project.Platforms(self._project, args.platform, args.proj_dir)
             p = platforms.get_available_platforms().keys()
             print('{"platforms":' + json.dumps(p) + '}')
@@ -653,17 +672,20 @@ def get_current_path():
 
 
 # get_class from: http://stackoverflow.com/a/452981
+
 def get_class(kls):
-    parts = kls.split('.')
-    module = ".".join(parts[:-1])
+    ensure_package("importlib")
+    import importlib
+    parts = kls.split(".")
+
     if len(parts) == 1:
-        m = sys.modules[__name__]
-        m = getattr(m, parts[0])
-    else:
-        m = __import__(module)
-        for comp in parts[1:]:
-            m = getattr(m, comp)
-    return m
+        return getattr(sys.modules[__name__], parts[0])
+
+    module_name = ".".join(parts[:-1])
+    class_name = parts[-1]
+
+    module = importlib.import_module(module_name)
+    return getattr(module, class_name)
 
 
 def _check_dependencies_exist(dependencies, classes, plugin_name):
@@ -678,7 +700,7 @@ def _check_dependencies(classes):
     for k in classes:
         plugin = classes[k]
         dependencies = plugin.depends_on()
-        if dependencies is not None:
+        if dependencies != None:
             _check_dependencies_exist(dependencies, classes, k)
 
 
@@ -696,26 +718,38 @@ def check_environment_variable(var):
     return value
 
 
+import subprocess
+
 def get_xcode_version():
     commands = [
         "xcodebuild",
         "-version"
     ]
-    child = subprocess.Popen(commands, stdout=subprocess.PIPE)
+
+    child = subprocess.Popen(
+        commands,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True
+    )
 
     xcode = None
     version = None
+
     for line in child.stdout:
-        if 'Xcode' in line:
-            xcode, version = str.split(line, ' ')
+        if "Xcode" in line:
+            xcode, version = line.strip().split(" ", 1)
 
     child.wait()
 
     if xcode is None:
-        raise CCPluginError(MultiLanguage.get_string('COCOS_ERROR_XCODE_NOT_INSTALLED'),
-                            CCPluginError.ERROR_TOOLS_NOT_FOUND)
+        raise CCPluginError(
+            MultiLanguage.get_string("COCOS_ERROR_XCODE_NOT_INSTALLED"),
+            CCPluginError.ERROR_TOOLS_NOT_FOUND
+        )
 
     return version
+
 
 def app_is_installed(adb_cmd, pack_name):
     list_pack_cmd = "%s shell 'pm list packages'" % (adb_cmd)
@@ -734,7 +768,7 @@ def version_compare(a, op, b):
     a and b are version numbers (dot separated)
     a and b can be string, float or int
 
-    Please note that: 3 == 3.0 == 3.0.0 ... ("==" is not a simple string cmp)
+    Please note that: 3 == 3.0 == 3.0.0 ... ("==" != a simple string cmp)
     '''
     allowed = [">", "<", "==", "!=", ">=", "<="]
     if op not in allowed:
@@ -822,7 +856,7 @@ def copy_files_with_rules(src_rootDir, src, dst, include=None, exclude=None):
         if not os.path.exists(dst):
             os.makedirs(add_path_prefix(dst))
         copy_files_in_dir(src, dst)
-    elif (include is not None):
+    elif (include != None):
         # have include
         for name in os.listdir(src):
             abs_path = os.path.join(src, name)
@@ -839,7 +873,7 @@ def copy_files_with_rules(src_rootDir, src, dst, include=None, exclude=None):
                     abs_path = add_path_prefix(abs_path)
                     copy_dst = add_path_prefix(dst)
                     shutil.copy(abs_path, copy_dst)
-    elif (exclude is not None):
+    elif (exclude != None):
         # have exclude
         for name in os.listdir(src):
             abs_path = os.path.join(src, name)
@@ -960,12 +994,12 @@ def run_plugin(command, argv, plugins):
     else:
         dependencies = plugin.depends_on()
         dependencies_objects = {}
-        if dependencies is not None:
+        if dependencies != None:
             for dep_name in dependencies:
                 # FIXME check there's not circular dependencies
                 dependencies_objects[dep_name] = run_plugin(
                     dep_name, argv, plugins)
-        # don't print this info. Not useful to users, and generates noise when parsing output
+        # don't print(this info. Not useful to users, and generates noise when parsing output
 #        Logging.info(MultiLanguage.get_string('COCOS_INFO_RUNNING_PLUGIN_FMT', plugin.__class__.plugin_name()))
         plugin.run(argv, dependencies_objects)
         return plugin
@@ -974,14 +1008,15 @@ def run_plugin(command, argv, plugins):
 def _check_python_version():
     major_ver = sys.version_info[0]
     minor_ver = sys.version_info[1]
-    ret = True
-    if major_ver != 2:
-        ret = False
-    elif minor_ver < 7:
-        ret = False
+
+    # require Python > 3.8.x  →  3.9+
+    ret = (major_ver == 3 and minor_ver > 8)
 
     if not ret:
-        print(MultiLanguage.get_string('COCOS_PYTHON_VERSION_TIP_FMT') % (major_ver, minor_ver))
+        print(
+            MultiLanguage.get_string('COCOS_PYTHON_VERSION_TIP_FMT')
+            % (major_ver, minor_ver)
+        )
 
     return ret
 
@@ -994,7 +1029,7 @@ try:
 except:
     pass
 
-if language is not None:
+if language != None:
     filename = "language_%s.mo" % language[0:2]
     try:
         trans = gettext.GNUTranslations(open(filename, "rb"))
@@ -1105,9 +1140,9 @@ if __name__ == "__main__":
         if e.__class__.__name__ == 'CCPluginError':
             Logging.error(' '.join(e.args))
             # import traceback
-            # print '-' * 60
+            # print('-' * 60
             # traceback.print_exc(file=sys.stdout)
-            # print '-' * 60
+            # print('-' * 60
             err_no = e.get_error_no()
             sys.exit(err_no)
         else:

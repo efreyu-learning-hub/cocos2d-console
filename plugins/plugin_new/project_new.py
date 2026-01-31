@@ -44,8 +44,9 @@ class CCPluginNew(cocos.CCPlugin):
 
     def init(self, args):
         self._projname = args.name
-        self._projdir = unicode(
-            os.path.abspath(os.path.join(args.directory, self._projname)), "utf-8")
+        self._projdir = os.path.abspath(
+            os.path.join(args.directory, self._projname)
+        )
         self._lang = args.language
         self._package = args.package
         self._tpname = args.template
@@ -248,7 +249,7 @@ class CCPluginNew(cocos.CCPlugin):
             data[cocos_project.Project.KEY_HAS_NATIVE] = True
 
         # record the engine version if not predefined
-        if not data.has_key(cocos_project.Project.KEY_ENGINE_VERSION):
+        if cocos_project.Project.KEY_ENGINE_VERSION not in data:
             engine_version = utils.get_engine_version(self._cocosroot)
             if engine_version is not None:
                 data[cocos_project.Project.KEY_ENGINE_VERSION] = engine_version
@@ -420,9 +421,9 @@ class TPCreator(object):
             message = MultiLanguage.get_string('NEW_WARNING_FILE_NOT_FOUND_FMT', tp_json_path)
             raise cocos.CCPluginError(message, cocos.CCPluginError.ERROR_PATH_NOT_FOUND)
 
-        f = open(tp_json_path)
+        f = open(tp_json_path, "r", encoding="utf-8")
         # keep the key order
-        tpinfo = json.load(f, encoding='utf8', object_pairs_hook=OrderedDict)
+        tpinfo = json.load(f, object_pairs_hook=OrderedDict)
 
         # read the default creating step
         if 'do_default' not in tpinfo:
@@ -473,7 +474,7 @@ class TPCreator(object):
         self.do_cmds(cmds)
 
     def do_cmds(self, cmds):
-        for k, v in cmds.iteritems():
+        for k, v in cmds.items():
             # call cmd method by method/cmd name
             # get from
             # http://stackoverflow.com/questions/3951840/python-how-to-invoke-an-function-on-an-object-dynamically-by-name
@@ -506,7 +507,7 @@ class TPCreator(object):
 
         # must copy moduleConfig.json & CCBoot.js
         file_list = [moduleConfig, data['bootFile']]
-        for k, v in modules.iteritems():
+        for k, v in modules.items():
             module = modules[k]
             for f in module:
                 if f[-2:] == 'js':
